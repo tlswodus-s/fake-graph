@@ -1,0 +1,136 @@
+import matplotlib.pyplot as plt
+
+# === 진단 함수들 ===
+
+def detect_bar_line_graph(y_min, y_max, data):
+    issues = []
+
+    if y_min > y_max:
+        issues.append("⚠️ y축이 역방향(최소값이 최대값보다 큼)으로 설정되어 있어 시각적 왜곡 가능성이 있습니다.")
+        return issues  
+
+    data_min = min(data)
+    data_max = max(data)
+    data_range = data_max - data_min
+    axis_range = y_max - y_min
+
+    if y_min > 0 and axis_range / (data_range + 1e-9) < 3:
+        issues.append("⚠️ y축이 0부터 시작하지 않고, 데이터 변화에 비해 범위가 좁아 시각적 왜곡이 있을 수 있습니다.")
+
+    if axis_range < 5:
+        issues.append("⚠️ y축 범위가 너무 좁아 작은 변화가 과장되어 보일 수 있습니다.")
+
+    return issues
+
+def detect_pie_graph(percentages):
+    total = sum(percentages)
+    issues = []
+    if total != 100:
+        issues.append(f"⚠️ 원그래프 퍼센트 총합이 {total}%입니다. 조작 가능성이 있습니다.")
+    return issues
+
+def detect_x_labels(labels):
+    issues = []
+
+    if len(set(labels)) != len(labels):
+        issues.append("⚠️ x축에 중복된 항목이 있습니다.")
+
+    try:
+        numeric_labels = list(map(int, labels))
+        if numeric_labels != sorted(numeric_labels):
+            issues.append("⚠️ x축 숫자가 오름차순으로 정렬되어 있지 않습니다.")
+    except ValueError:
+        pass  
+
+    return issues
+
+
+
+def draw_bar_graph(data, y_min, y_max, labels):
+    plt.ylim(y_min, y_max)
+    x = range(len(data))
+    plt.bar(x, data)
+    plt.xticks(x, labels)
+    plt.title("bar")
+    plt.show()
+
+def draw_line_graph(data, y_min, y_max, labels):
+    plt.ylim(y_min, y_max)
+    x = range(len(data))
+    plt.plot(x, data, marker='o')
+    plt.xticks(x, labels)
+    plt.title("line")
+    plt.show()
+
+def draw_pie_graph(data, labels):
+    if len(data) != len(labels):
+        print("⚠️ 퍼센트 수와 레이블 수가 일치하지 않습니다.")
+        return
+    plt.pie(data, labels=[f"{label} ({p}%)" for label, p in zip(labels, data)])
+    plt.title("circle")
+    plt.show()
+
+
+def main():
+    print("시작하기에 앞서 이 프로그램은 선,막대,원그래프만 지원합니다.")
+    print("그래프에 한글을 사용하면 오류가 나니 주의하세요.")
+    graph_type = input("그래프 종류를 입력하세요 (bar, line, pie): ").strip().lower()
+
+    if graph_type in ["bar", "line"]:
+        try:
+            raw_data = input("데이터 값을 공백으로 입력하세요 (예: 75 80 85): ")
+            data = list(map(float, raw_data.split()))
+            y_min = float(input("y축 최소값 입력: "))
+            y_max = float(input("y축 최대값 입력: "))
+            raw_labels = input(f"x축 이름을 {len(data)}개 입력하세요 (예: 2001 2002 2003): ")
+            labels = raw_labels.split()
+
+            if len(labels) != len(data):
+                print("⚠️ 데이터 수와 x축 레이블 수가 일치하지 않습니다.")
+                return
+
+            # 탐지 수행
+            y_issues = detect_bar_line_graph(y_min, y_max, data)
+            x_issues = detect_x_labels(labels)
+
+            for issue in y_issues + x_issues:
+                print(issue)
+            if not y_issues and not x_issues:
+                print("✅ 이상 없음: 축 설정에 문제 없습니다.")
+
+            # 그래프 출력
+            if graph_type == "bar":
+                draw_bar_graph(data, y_min, y_max, labels)
+            else:
+                draw_line_graph(data, y_min, y_max, labels)
+
+        except ValueError:
+            print("⚠️ 숫자를 정확히 입력해주세요.")
+
+    elif graph_type == "pie":
+        try:
+            raw_data = input("퍼센트 값들을 공백으로 입력하세요 (예: 40 30 30): ")
+            data = list(map(float, raw_data.split()))
+            raw_labels = input(f"각 조각의 이름을 {len(data)}개 입력하세요 (예: 수학 과학 영어): ")
+            labels = raw_labels.split()
+
+            if len(labels) != len(data):
+                print("⚠️ 퍼센트 수와 레이블 수가 일치하지 않습니다.")
+                return
+
+            issues = detect_pie_graph(data)
+            for issue in issues:
+                print(issue)
+            if not issues:
+                print("✅ 이상 없음: 퍼센트 총합이 정확합니다.")
+
+            draw_pie_graph(data, labels)
+
+        except ValueError:
+            print("⚠️ 숫자를 정확히 입력해주세요.")
+
+    else:
+        print("⚠️ 지원하지 않는 그래프 유형입니다. (bar, line, pie 중 선택)")
+
+if __name__ == "__main__":
+    main()
